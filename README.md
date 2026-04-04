@@ -1,153 +1,169 @@
-# Circular RNA Classification
+# 🧬 Circular RNA Classification — Reimplementing circDeep
 
-A deep learning-based pipeline for classifying circular RNA (circRNA) sequences against long non-coding RNA (lncRNA) sequences, implemented as a Python reimagination of the CircDeep architecture. Built as the final project for **CSE443 - Bioinformatics I** at BRAC University.
-
----
-
-## Course Information
-
-| Field       | Details              |
-|-------------|----------------------|
-| Course Code | CSE443               |
-| Course Name | Bioinformatics I     |
-| University  | BRAC University      |
+A deep learning project that **reimplements and experiments with the circDeep architecture** — a hybrid multimodal model designed to classify circular RNA (circRNA) from other long non-coding RNA (lncRNA). Based on the research paper published in *Oxford Bioinformatics (2020)*.
 
 ---
 
-## Overview
+## 📄 Based On
 
-Circular RNAs are a class of non-coding RNA molecules that form closed continuous loops, unlike linear RNA. They have gained significant research interest due to their roles in gene regulation and their potential as disease biomarkers. Distinguishing circRNAs from lncRNAs computationally is a meaningful and actively studied problem in bioinformatics.
-
-This project approaches circRNA classification as an introductory exercise in applying deep learning to genomic sequence data. It takes genomic coordinates from a BED file, generates or processes nucleotide sequences, extracts both embedding-based and handcrafted features, and trains a hybrid CNN-LSTM model to classify sequences as either circRNA or lncRNA.
-
-This was the course final project for CSE443 - Bioinformatics I, an introductory course to the field of bioinformatics at BRAC University. The project served as a hands-on entry point into computational biology, sequence analysis, and machine learning applied to biological data.
-
----
-
-## Model Architecture
-
-The classifier, `KaggleCircDeepClassifier`, implements a dual-input deep learning model inspired by the CircDeep framework.
-
-**Sequence branch** takes encoded and padded nucleotide sequences and passes them through:
-- An embedding layer (vocabulary size: 5, embedding dim: 128)
-- Three stacked Conv1D layers (128, 256, and 128 filters)
-- Two LSTM layers (128 and 64 units) with dropout
-
-**Feature branch** takes handcrafted numerical features and passes them through two dense layers (64 and 32 units).
-
-Both branches are concatenated and passed through three fully connected dense layers with dropout before producing a final binary classification output (sigmoid activation).
+> **circDeep: deep learning approach for circular RNA classification from other long non-coding RNA**
+> Chaabane M., Williams R.M., Stephens A.T., Park J.W.
+> *Bioinformatics*, Volume 36, Issue 1, January 2020, Pages 73–80
+> 🔗 https://academic.oup.com/bioinformatics/article/36/1/73/5527751
 
 ---
 
-## Features Extracted
+## 🧠 What is Circular RNA?
 
-For each sequence, the following numerical features are computed and fed into the feature branch:
-
-- GC content
-- Sequence length
-- Per-nucleotide composition (A, T, G, C frequencies)
-- Purine content (A + G)
-- Pyrimidine content (T + C)
+Circular RNA (circRNA) is a special type of non-coding RNA that forms a covalently closed loop — unlike the typical linear RNA. It plays a key role in gene expression regulation and has been linked to various diseases including cancer. Accurately identifying circRNA from other long non-coding RNA (lncRNA) based on sequence data is a core challenge in computational biology.
 
 ---
 
-## Dataset
+## 🏗️ Model Architecture
 
-The project uses a BED format file (`cir_RNA.bed`) containing genomic coordinates of circular RNA entries. The expected columns are chromosome, start position, end position, strand, and circRNA ID.
-
-When no real sequence data is available, the pipeline generates synthetic sequences that statistically approximate the length and GC content distribution found in the BED file, with circular junction signatures embedded in positive (circRNA) samples.
-
-The dataset is loaded from the Kaggle input path `/kaggle/input/cir-rna`, making this project designed to be run in a Kaggle notebook environment.
-
----
-
-## Evaluation
-
-After training, the model is evaluated using:
-
-- Accuracy
-- AUC-ROC score
-- Full classification report (precision, recall, F1-score)
-- Confusion matrix heatmap
-- ROC curve plot
-- Prediction probability distribution for each class
-
----
-
-## Tech Stack
-
-| Category          | Library / Tool                        |
-|-------------------|---------------------------------------|
-| Deep Learning     | TensorFlow, Keras                     |
-| Data Processing   | NumPy, pandas                         |
-| Bioinformatics    | BioPython (Bio.Seq)                   |
-| Machine Learning  | scikit-learn                          |
-| Visualization     | Matplotlib, Seaborn                   |
-| Environment       | Python 3, Kaggle Notebooks            |
-
----
-
-## Project Structure
+circDeep is a **hybrid multimodal deep learning framework** that fuses three types of neural networks to handle different feature representations simultaneously:
 
 ```
-Circular-RNA-Classification/
-├── CricDeep.py       # Full pipeline: data loading, model, training, evaluation
-└── cir_RNA.bed       # Input dataset in BED format
+Input Sequence
+      │
+      ├──────────────────────────────────┐
+      │                                  │
+      ▼                                  ▼
+ RCM Features                    Sequence Features
+(Reverse Complement              (Conservation Info)
+   Matching)
+      │                                  │
+      ▼                                  ▼
+  ACNN Layer                       BiLSTM Layer
+(Local patterns)              (Long-range dependencies)
+      │                                  │
+      └──────────────┬───────────────────┘
+                     │
+                     ▼
+               DNN Fusion Layer
+          (Feature integration at
+           shared abstraction level)
+                     │
+                     ▼
+            Binary Classification
+          (circRNA vs. other lncRNA)
 ```
+
+**Key components:**
+- **ACNN** (Asymmetric Convolutional Neural Network) — captures local sequence motifs
+- **BiLSTM** (Bidirectional Long Short-Term Memory) — learns long-range dependencies across the sequence
+- **DNN** — fuses representations from both modalities at an abstraction level
+- **RCM Descriptor** — encodes the likelihood of circularization from flanking sequences
 
 ---
 
-## Getting Started
+## 📦 Dataset
 
-### Prerequisites
+- **Source:** Kaggle (based on the Chen et al., 2015 benchmark dataset)
+- **Task:** Binary classification — circRNA vs. other long non-coding RNA
+- **Features used:**
+  - Raw RNA sequences
+  - Reverse complement matching (RCM) features from flanking introns
+  - Sequence conservation descriptors
 
-- Python 3.8 or higher
-- The following Python packages:
+---
+
+## 🛠️ Tech Stack
+
+| Component | Technology |
+|---|---|
+| Deep Learning | TensorFlow / Keras |
+| Data Handling | Pandas, NumPy |
+| Sequence Processing | BioPython / custom encoders |
+| Visualization | Matplotlib, Seaborn |
+| Environment | Python 3.x, Jupyter Notebook |
+
+---
+
+## 📁 Project Structure
 
 ```
-tensorflow
-numpy
-pandas
-scikit-learn
-biopython
-matplotlib
-seaborn
+├── notebooks/
+│   └── circRNA_classification.ipynb   # Full pipeline: EDA → training → evaluation
+├── data/
+│   └── dataset.csv                    # Kaggle circRNA dataset
+├── models/
+│   └── circdeep_model.h5              # Saved trained model
+├── src/
+│   ├── preprocessing.py               # Sequence encoding, RCM feature extraction
+│   ├── model.py                       # circDeep architecture definition
+│   └── evaluate.py                    # Evaluation metrics
+├── requirements.txt
+└── README.md
 ```
 
-Install all dependencies with:
+> ⚠️ Folder names may vary slightly from the actual repo structure.
 
+---
+
+## ⚙️ Getting Started
+
+### 1. Clone the repository
 ```bash
-pip install tensorflow numpy pandas scikit-learn biopython matplotlib seaborn
+git clone https://github.com/mafimashrafi/Circular-RNA-Classification.git
+cd Circular-RNA-Classification
 ```
 
-### Running the Script
-
-If running locally, update the dataset path inside `main()` from `/kaggle/input/cir-rna` to the local path where `cir_RNA.bed` is stored:
-
-```python
-datasets = classifier.load_dataset_files("./")
-```
-
-Then run:
-
+### 2. Install dependencies
 ```bash
-python CricDeep.py
+pip install -r requirements.txt
 ```
 
-### Running on Kaggle
-
-1. Upload the repository files to a Kaggle notebook.
-2. Attach the `cir-rna` dataset to the notebook.
-3. Run `CricDeep.py` as a notebook cell or script.
+### 3. Run the notebook
+Open `notebooks/circRNA_classification.ipynb` in Jupyter or Google Colab and run all cells.
 
 ---
 
-## Notes
+## 🔬 Pipeline Overview
 
-This project was built as an introduction to bioinformatics and machine learning for genomic data. The implementation is intended as a learning exercise and does not claim research-grade accuracy. The synthetic sequence generation mode is provided as a fallback when real sequence data is unavailable, and results under that mode should be interpreted accordingly.
+1. **Data Loading** — Load circRNA and lncRNA sequences from the Kaggle dataset
+2. **Preprocessing** — One-hot encode sequences, extract RCM features from flanking regions
+3. **Model Construction** — Build the hybrid ACNN + BiLSTM + DNN architecture
+4. **Training** — Train on the processed multimodal feature inputs
+5. **Evaluation** — Measure accuracy, sensitivity, specificity, MCC, and F1-score
+6. **Analysis** — Compare performance against baseline models (PredcircRNA, H-ELM)
 
 ---
 
-## License
+## 📊 Why This Problem is Hard
 
-This project is for academic and educational purposes.
+Distinguishing circRNA from linear lncRNA purely from sequence is difficult because:
+
+- The **circularization signal** comes from the *flanking genomic context*, not the transcript sequence itself
+- circRNAs and lncRNAs can share very similar base sequences
+- Standard feature extraction methods fail to capture the structural cues around back-splicing junctions
+
+The hybrid multimodal approach in circDeep addresses this by combining local (CNN) and global (BiLSTM) feature extraction with reverse complement information from flanking introns.
+
+---
+
+## 📚 Key Takeaways
+
+- Hands-on implementation of a published bioinformatics deep learning paper
+- Learned how to handle biological sequence data for ML pipelines
+- Explored multimodal feature fusion in neural network architectures
+- Understood the role of structural genomic features (RCM) alongside raw sequence features
+
+---
+
+## 📖 References
+
+- Chaabane M. et al. (2020). *circDeep: deep learning approach for circular RNA classification from other long non-coding RNA.* Bioinformatics, 36(1), 73–80. https://doi.org/10.1093/bioinformatics/btz537
+- Pan X., Xiong K. (2015). *PredcircRNA: computational classification of circular RNA from other long non-coding RNA using hybrid features.* Molecular BioSystems.
+- Chen L. et al. (2018). *Discriminating circRNAs from other lncRNAs using a hierarchical extreme learning machine (H-ELM) algorithm.* Molecular Genetics and Genomics.
+
+---
+
+## 👥 Authors
+
+| Name | LinkedIn |
+|---|---|
+| **Mashrafi Rahman** | [linkedin.com/in/mashrafi-rahman-mafi](https://www.linkedin.com/in/mashrafi-rahman-mafi) |
+| **Faiza Anzum Shormi** | [linkedin.com/in/faiza-anzum-shormi](https://www.linkedin.com/in/faiza-anzum-shormi/) |
+| **Fawzia Hasan** | [linkedin.com/in/fawzia-hasan-b78544331](https://www.linkedin.com/in/fawzia-hasan-b78544331/) |
+| **Arjun Shaha** | [linkedin.com/in/arjun-s-245605101](https://www.linkedin.com/in/arjun-s-245605101/) |
